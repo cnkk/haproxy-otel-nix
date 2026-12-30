@@ -1,5 +1,5 @@
 {
-  description = "HAProxy with OpenTelemetry, latest stable and LTS";
+  description = "HAProxy with OpenTelemetry, latest stable and LTS, with OpenSSL or AWS-LC";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
@@ -10,9 +10,16 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
 
-      packages = lib.mapAttrs (_: release: pkgs.callPackage ./haproxy.nix release) (
-        lib.importJSON ./releases.json
-      );
+      packages = lib.concatMapAttrs (
+        name: release:
+        let
+          haproxy = pkgs.callPackage ./haproxy.nix release;
+        in
+        {
+          ${name} = haproxy;
+          "${name}-aws-lc" = haproxy.override { withAwsLc = true; };
+        }
+      ) (lib.importJSON ./releases.json);
     in
     {
       packages.${system} = packages // {
