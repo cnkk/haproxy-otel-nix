@@ -1,0 +1,32 @@
+exporters:
+  grpc:
+    type: otlp_grpc
+    endpoint: https://localhost:4317
+    use_ssl_credentials: true
+    ssl_credentials_cacert_path: cert.pem
+  http:
+    type: otlp_http
+    endpoint: https://localhost:4318/v1/traces
+    ssl_ca_cert_path: cert.pem
+
+processors:
+  batch:
+    type: batch
+
+samplers:
+  all:
+    type: always_on
+
+providers:
+  haproxy:
+    resources:
+      - service.name: haproxy
+
+signals:
+  traces:
+    default:
+      scope_name: haproxy
+      exporters: [grpc, http]
+      processors: [batch, batch]
+      samplers: all
+      providers: haproxy

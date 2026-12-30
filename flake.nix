@@ -25,5 +25,6 @@
       packages.${system} = packages // {
         default = packages.haproxy-otel;
       };
+      checks.${system} = lib.mapAttrs (_: haproxy: pkgs.callPackage ./test { inherit haproxy; }) packages;
     };
 }
