@@ -1,0 +1,31 @@
+name: Update HAProxy
+
+on:
+  schedule:
+    - cron: "40 18 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: update-haproxy
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: |
+          before=$(nix eval --json .#packages.x86_64-linux)
+          ./update-haproxy.sh
+          nix flake update
+          [ "$(nix eval --json .#packages.x86_64-linux)" = "$before" ] && exit
+          nix flake check -L
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "HAProxy $(jq -r 'map(.version) | join(", LTS ")' releases.json)"
+          git push
