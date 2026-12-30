@@ -1,0 +1,10 @@
+{
+  "haproxy-otel": {
+    "version": "3.5.2",
+    "sha256": "c20a9f99784f39ca0f198df0220db84ce6be2c80bed7d4cd17c5401c8992b9ea"
+  },
+  "haproxy-lts-otel": {
+    "version": "3.4.11",
+    "sha256": "1aa2b702e4a8a9ee59840cfc93ee267df0184b8d8405807c54795ef91972efb7"
+  }
+}
