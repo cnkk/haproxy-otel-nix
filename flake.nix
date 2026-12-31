@@ -7,24 +7,30 @@
     { nixpkgs, ... }:
     let
       inherit (nixpkgs) lib;
-      system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
 
-      packages = lib.concatMapAttrs (
-        name: release:
-        let
-          haproxy = pkgs.callPackage ./haproxy.nix release;
-        in
-        {
-          ${name} = haproxy;
-          "${name}-aws-lc" = haproxy.override { withAwsLc = true; };
-        }
-      ) (lib.importJSON ./releases.json);
+      packages = lib.genAttrs systems (
+        system:
+        lib.concatMapAttrs (
+          name: release:
+          let
+            haproxy = nixpkgs.legacyPackages.${system}.callPackage ./haproxy.nix release;
+          in
+          {
+            ${name} = haproxy;
+            "${name}-aws-lc" = haproxy.override { withAwsLc = true; };
+          }
+        ) (lib.importJSON ./releases.json)
+      );
     in
     {
-      packages.${system} = packages // {
-        default = packages.haproxy-otel;
-      };
-      checks.${system} = lib.mapAttrs (_: haproxy: pkgs.callPackage ./test { inherit haproxy; }) packages;
+      packages = lib.mapAttrs (_: p: p // { default = p.haproxy-otel; }) packages;
+      checks = lib.mapAttrs (
+        system:
+        lib.mapAttrs (_: haproxy: nixpkgs.legacyPackages.${system}.callPackage ./test { inherit haproxy; })
+      ) packages;
     };
 }

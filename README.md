@@ -1,7 +1,7 @@
 # haproxy-otel-nix
 
 HAProxy with the [OpenTelemetry filter](https://github.com/haproxytech/haproxy-opentelemetry) for
-x86_64-linux: the latest stable and the latest LTS release, with OpenSSL or
+x86_64-linux and aarch64-linux: the latest stable and the latest LTS release, with OpenSSL or
 [AWS-LC](https://github.com/aws/aws-lc).
 
 | | Stable | LTS |
