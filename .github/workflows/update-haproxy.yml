@@ -14,22 +14,45 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      rev: ${{ steps.update.outputs.rev }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: true
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
-        with:
-          name: haproxy
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - run: |
-          before=$(nix eval --json .#packages.x86_64-linux)
+      - id: update
+        run: |
+          before=$(nix eval --json .#packages)
           ./update-haproxy.sh
           nix flake update
-          [ "$(nix eval --json .#packages.x86_64-linux)" = "$before" ] && exit
-          nix flake check -L
+          [ "$(nix eval --json .#packages)" = "$before" ] && exit
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "HAProxy $(jq -r 'map(.version) | join(", LTS ")' releases.json)"
-          git push
+          git push --force origin main:update
+          echo "rev=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: update
+    if: needs.update.outputs.rev
+    permissions:
+      contents: read
+    uses: $/.github/workflows/check.yml
+    with:
+      ref: ${{ needs.update.outputs.rev }}
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+  merge:
+    needs: [update, check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REV: ${{ needs.update.outputs.rev }}
+    steps:
+      - run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$REV"
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/update"
