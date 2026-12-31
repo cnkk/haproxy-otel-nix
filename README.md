@@ -24,6 +24,8 @@ x86_64-linux and aarch64-linux: the latest stable and the latest LTS release, wi
 }
 ```
 
+On ARM, replace `x86_64-linux` with `aarch64-linux`.
+
 The cache has finished builds of all four packages. Activate it in a rebuild of its own first, otherwise
 they get compiled. The same happens with `inputs.haproxy.inputs.nixpkgs.follows`, because the cache
 only has builds for the nixpkgs version pinned here.
@@ -46,3 +48,5 @@ global
 [update-haproxy.sh](update-haproxy.sh) and `nix flake update` run every day. If that changes the
 packages, they are built, tested and committed to `main`. The OpenTelemetry sources are updated by
 hand.
+
+The LTS packages switch to a new LTS branch as soon as it is released, for example from 3.4 to 3.6.
